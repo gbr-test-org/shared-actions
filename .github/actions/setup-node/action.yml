@@ -1,0 +1,46 @@
+# Composite action: setup-node
+# This action NESTS another composite action: gbr-test-org/shared-actions/.github/actions/install-deps
+# This tests recursive composite action resolution.
+
+name: "Setup Node.js Environment"
+description: "Sets up Node.js with caching, registry auth, and installs dependencies"
+
+inputs:
+  node-version:
+    description: "Node.js version"
+    required: false
+    default: "20"
+  registry-url:
+    description: "NPM registry URL"
+    required: false
+    default: "https://registry.npmjs.org"
+  install-command:
+    description: "Command to install dependencies"
+    required: false
+    default: "npm ci"
+
+outputs:
+  node-version-used:
+    description: "The actual Node.js version that was installed"
+    value: ${{ steps.setup.outputs.node-version }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Setup Node.js
+      id: setup
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+        registry-url: ${{ inputs.registry-url }}
+        cache: "npm"
+
+    # This is the nested composite action reference we want to test
+    - name: Install dependencies
+      uses: gbr-test-org/shared-actions/.github/actions/install-deps@v1
+      with:
+        install-command: ${{ inputs.install-command }}
+
+    - name: Verify installation
+      shell: bash
+      run: node --version && npm --version

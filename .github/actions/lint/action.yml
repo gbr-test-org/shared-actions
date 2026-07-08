@@ -1,0 +1,29 @@
+# Composite action: lint
+# Runs linting for Node.js or Python projects.
+
+name: "Run Linter"
+description: "Runs appropriate linter based on project language"
+
+inputs:
+  language:
+    description: "Project language: 'node' or 'python'"
+    required: true
+  config-path:
+    description: "Path to linter config file"
+    required: false
+    default: ""
+
+runs:
+  using: "composite"
+  steps:
+    - name: Lint (Node - ESLint)
+      if: inputs.language == 'node'
+      shell: bash
+      run: npx eslint . ${{ inputs.config-path && format('--config {0}', inputs.config-path) || '' }}
+
+    - name: Lint (Python - Ruff)
+      if: inputs.language == 'python'
+      shell: bash
+      run: |
+        pip install ruff
+        ruff check .

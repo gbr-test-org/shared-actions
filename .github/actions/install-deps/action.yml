@@ -1,0 +1,37 @@
+# Composite action: install-deps
+# This is a "leaf" composite action — no further nesting.
+# It is consumed by the setup-node action (nested composite action pattern).
+
+name: "Install Dependencies"
+description: "Installs project dependencies with caching support"
+
+inputs:
+  install-command:
+    description: "The install command to run"
+    required: false
+    default: "npm ci"
+  working-directory:
+    description: "Directory to run the install in"
+    required: false
+    default: "."
+
+outputs:
+  cache-hit:
+    description: "Whether the cache was hit"
+    value: ${{ steps.cache.outputs.cache-hit }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Cache node_modules
+      id: cache
+      uses: actions/cache@v4
+      with:
+        path: node_modules
+        key: deps-${{ hashFiles('package-lock.json') }}
+
+    - name: Install
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: ${{ inputs.install-command }}
